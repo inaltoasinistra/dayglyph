@@ -55,7 +55,7 @@ class TestAlphabet(unittest.TestCase):
     def test_shuffle(self) -> None:
         self.assertCountEqual(SHUFFLED_ALPHABET, ALPHABET)
         hashes = [
-            hashlib.sha256(f"dayglyph-v1:{character}".encode("utf-8")).digest() for character in SHUFFLED_ALPHABET
+            hashlib.sha256(f"dayglyph-coprime:{character}".encode("utf-8")).digest() for character in SHUFFLED_ALPHABET
         ]
         self.assertEqual(hashes, sorted(hashes))
         self.assertEqual(shuffle_alphabet(ALPHABET[::-1]), SHUFFLED_ALPHABET)
@@ -83,18 +83,18 @@ class TestDayglyphId(unittest.TestCase):
     def test_example_sequence(self) -> None:
         previous = None
         for instant, expected in [
-            ("2026-11-24T08:38:36", "∵♭"),
-            ("2026-11-24T08:39:37", "q↘%m"),
-            ("2026-11-24T08:40:10", "☃⌗δβ"),
-            ("2026-11-24T08:40:39", "∋♪▶≤⌁"),
-            ("2026-11-25T08:40:39", "☄↓"),
+            ("2026-11-24T08:38:36", "mζ"),
+            ("2026-11-24T08:39:37", "v⌥◇o"),
+            ("2026-11-24T08:40:10", "◇⌂%Ξ"),
+            ("2026-11-24T08:40:39", "▽↘⌁♣u"),
+            ("2026-11-25T08:40:39", "◀∃"),
         ]:
             previous = dayglyph.next_id(previous, datetime.fromisoformat(instant).replace(tzinfo=timezone.utc))
             self.assertEqual(previous, expected)
 
     def test_stalled_clock(self) -> None:
         now = datetime(2026, 11, 24, 8, 40, 39, 123456, timezone.utc)
-        previous = "∋♪▶≤⌁"
+        previous = "▽↘⌁♣u"
         for precision in ("millisecond", "microsecond"):
             previous = dayglyph.next_id(previous, now)
             self.assertEqual(previous, encode_timestamp(now, precision))
@@ -104,7 +104,7 @@ class TestDayglyphId(unittest.TestCase):
 
     def test_midnight_rollback(self) -> None:
         now = datetime(2026, 11, 24, 23, 59, 59, 999999, timezone.utc)
-        self.assertEqual(dayglyph.next_id(encode_timestamp(now, "microsecond"), now), "☄↓")
+        self.assertEqual(dayglyph.next_id(encode_timestamp(now, "microsecond"), now), "◀∃")
 
     def test_command(self) -> None:
         command = [str(Path(__file__).resolve().with_name("dayglyph")), "id"]
@@ -123,12 +123,12 @@ class TestDayglyphId(unittest.TestCase):
 class TestDates(unittest.TestCase):
     def test_encode(self) -> None:
         for value, expected in [
-            ("0001-01-01", "gg"),
-            ("0001-01-02", "◆◆"),
-            ("0008-03-20", "gd"),
-            ("2026-11-11", "Φx"),
-            ("0065-12-06", "g†"),
-            ("0065-12-07", "gg"),
+            ("0001-01-01", "↖↖"),
+            ("0001-01-02", "☀☀"),
+            ("0008-03-20", "↖ω"),
+            ("2026-11-11", "ξ♛"),
+            ("0065-12-06", "↖«"),
+            ("0065-12-07", "↖↖"),
         ]:
             with self.subTest(value=value):
                 self.assertEqual(encode_date(date.fromisoformat(value)), expected)
@@ -137,16 +137,16 @@ class TestDates(unittest.TestCase):
         for cycles in [-3, -1, 0, 1, 3]:
             with self.subTest(cycles=cycles):
                 value = REFERENCE + timedelta(days=CYCLE_DAYS * cycles)
-                self.assertEqual(encode_date(value), "Φx")
-                self.assertEqual(decode_date("Φx", value), value)
+                self.assertEqual(encode_date(value), "ξ♛")
+                self.assertEqual(decode_date("ξ♛", value), value)
 
     def test_decode(self) -> None:
-        self.assertEqual(decode_date("gd", date.min), date(8, 3, 20))
+        self.assertEqual(decode_date("↖ω", date.min), date(8, 3, 20))
         for token, expected in [
-            ("gg", "2013-11-25"),
-            ("gd", "2021-02-11"),
-            ("☀/", "2019-09-04"),
-            ("Σa", "2042-04-26"),
+            ("↖↖", "2013-11-25"),
+            ("↖ω", "2021-02-11"),
+            ("☃γ", "2019-09-04"),
+            ("a◐", "2042-04-26"),
         ]:
             with self.subTest(token=token):
                 self.assertEqual(decode_date(token, REFERENCE), date.fromisoformat(expected))
@@ -167,7 +167,7 @@ class TestDates(unittest.TestCase):
         upper = lower + timedelta(days=CYCLE_DAYS)
         for days, expected in [(CYCLE_DAYS // 2 - 1, lower), (CYCLE_DAYS // 2, upper)]:
             with self.subTest(days=days):
-                self.assertEqual(decode_date("gg", lower + timedelta(days=days)), expected)
+                self.assertEqual(decode_date("↖↖", lower + timedelta(days=days)), expected)
 
     def test_reference_window(self) -> None:
         for value, expected in [
@@ -181,7 +181,7 @@ class TestDates(unittest.TestCase):
 
     @patch("dayglyph.CYCLE_DAYS", 10)
     def test_tie(self) -> None:
-        self.assertEqual(decode_date("gg", date(1, 1, 6)), date(1, 1, 11))
+        self.assertEqual(decode_date("↖↖", date(1, 1, 6)), date(1, 1, 11))
 
     def test_date_limits(self) -> None:
         for value in [date.min, date.max]:
@@ -205,13 +205,21 @@ class TestDates(unittest.TestCase):
 
 
 class TestTimestamps(unittest.TestCase):
+    def test_digit_steps(self) -> None:
+        # Across an aligned block, every position must visit every glyph at its own pace.
+        epoch = datetime.min.replace(tzinfo=timezone.utc)
+        steps = (15, 13, 9, 5, 3, 1, 1)
+        for right in range(len(ALPHABET)):
+            token = encode_timestamp(epoch + timedelta(microseconds=right), "microsecond")
+            self.assertEqual(token, "".join(SHUFFLED_ALPHABET[step * right % len(ALPHABET)] for step in steps))
+
     def test_precision(self) -> None:
         value = datetime(2026, 11, 11, 9, 40, 23, 123456, tzinfo=timezone.utc)
         for precision, token, expected in [
-            ("minute", "♠◆≪x", "2026-11-11T09:40Z"),
-            ("second", "↓m¶♚≠", "2026-11-11T09:40:23Z"),
-            ("millisecond", "Ωδwηq←", "2026-11-11T09:40:23.123Z"),
-            ("microsecond", "☀lζ∩†⌗⌐", "2026-11-11T09:40:23.123456Z"),
+            ("minute", "∮∩⊕♛", "2026-11-11T09:40Z"),
+            ("second", "•§∠♞↓", "2026-11-11T09:40:23Z"),
+            ("millisecond", "∴∞⌂α.l", "2026-11-11T09:40:23.123Z"),
+            ("microsecond", "∀◑▲∫θfα", "2026-11-11T09:40:23.123456Z"),
         ]:
             with self.subTest(precision=precision):
                 self.assertEqual(encode_timestamp(value, precision), token)
@@ -268,7 +276,7 @@ class TestCli(unittest.TestCase):
     def test_format_hash(self) -> None:
         executable = Path(__file__).with_name("dayglyph").resolve()
         result = subprocess.run([str(executable), "hash"], capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout, "t⌘\n")
+        self.assertEqual(result.stdout, "⏏†\n")
         self.assertEqual(result.stderr, "")
 
     @patch("sys.argv", ["dayglyph", "hash"])
@@ -282,21 +290,21 @@ class TestCli(unittest.TestCase):
         self.assertEqual(exit_status.exception.code, 1)
         encode.assert_called_once_with(date(1010, 1, 1))
         self.assertEqual(output.getvalue(), "xx\n")
-        self.assertIn("t⌘", error.getvalue())
+        self.assertIn("⏏†", error.getvalue())
         self.assertIn("xx", error.getvalue())
 
     def test_executable(self) -> None:
         executable = Path(__file__).with_name("dayglyph").resolve()
         result = subprocess.run([str(executable), "2026-11-11"], capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout, "Φx\n")
+        self.assertEqual(result.stdout, "ξ♛\n")
 
     def test_timestamp(self) -> None:
         executable = Path(__file__).with_name("dayglyph").resolve()
         for precision, expected, utc, local in [
-            ("minute", "♠◆≪x", "2026-11-11T09:40Z", "2026-11-11T04:40-05:00"),
-            ("second", "↓m¶♚≠", "2026-11-11T09:40:23Z", "2026-11-11T04:40:23-05:00"),
-            ("millisecond", "Ωδwηq←", "2026-11-11T09:40:23.123Z", "2026-11-11T04:40:23.123-05:00"),
-            ("microsecond", "☀lζ∩†⌗⌐", "2026-11-11T09:40:23.123456Z", "2026-11-11T04:40:23.123456-05:00"),
+            ("minute", "∮∩⊕♛", "2026-11-11T09:40Z", "2026-11-11T04:40-05:00"),
+            ("second", "•§∠♞↓", "2026-11-11T09:40:23Z", "2026-11-11T04:40:23-05:00"),
+            ("millisecond", "∴∞⌂α.l", "2026-11-11T09:40:23.123Z", "2026-11-11T04:40:23.123-05:00"),
+            ("microsecond", "∀◑▲∫θfα", "2026-11-11T09:40:23.123456Z", "2026-11-11T04:40:23.123456-05:00"),
         ]:
             with self.subTest(precision=precision):
                 encoded = subprocess.run(
@@ -314,10 +322,10 @@ class TestCli(unittest.TestCase):
     def test_decode_timezone(self) -> None:
         executable = Path(__file__).with_name("dayglyph").resolve()
         for token, zone, expected in [
-            ("Ωδwηq←", "utc", "2026-11-11T09:40:23.123Z"),
-            ("Ωδwηq←", "local", "2026-11-11T04:40:23.123-05:00"),
-            ("Φx", "local", "2026-11-11"),
-            ("Φx", "utc", "2026-11-11"),
+            ("∴∞⌂α.l", "utc", "2026-11-11T09:40:23.123Z"),
+            ("∴∞⌂α.l", "local", "2026-11-11T04:40:23.123-05:00"),
+            ("ξ♛", "local", "2026-11-11"),
+            ("ξ♛", "utc", "2026-11-11"),
         ]:
             with self.subTest(token=token, zone=zone):
                 output = subprocess.check_output(
@@ -329,8 +337,8 @@ class TestCli(unittest.TestCase):
     def test_precision_aliases(self) -> None:
         executable = Path(__file__).with_name("dayglyph").resolve()
         for alias, full_name, expected in [
-            ("milli", "millisecond", "Ωδwηq←"),
-            ("micro", "microsecond", "☀lζ∩†⌗⌐"),
+            ("milli", "millisecond", "∴∞⌂α.l"),
+            ("micro", "microsecond", "∀◑▲∫θfα"),
         ]:
             with self.subTest(alias=alias):
                 value = "2026-11-11T09:40:23.123456Z"
@@ -373,7 +381,7 @@ class TestCli(unittest.TestCase):
     def test_timestamp_now(self, clock: MagicMock, output: io.StringIO) -> None:
         clock.now.return_value = datetime(2026, 11, 11, 9, 40, 23, tzinfo=timezone.utc)
         main()
-        self.assertEqual(output.getvalue(), "↓m¶♚≠\n")
+        self.assertEqual(output.getvalue(), "•§∠♞↓\n")
         clock.now.assert_called_once_with(timezone.utc)
 
     @patch("sys.argv", new_callable=list)
@@ -382,8 +390,8 @@ class TestCli(unittest.TestCase):
     def test_encode(self, clock: MagicMock, output: io.StringIO, argv: list[str]) -> None:
         clock.now.return_value = datetime(2026, 11, 11, 23, 59, 59, tzinfo=timezone.utc)
         for arguments, expected in [
-            ([], "Φx"),
-            (["0001-01-01"], "gg"),
+            ([], "ξ♛"),
+            (["0001-01-01"], "↖↖"),
         ]:
             with self.subTest(arguments=arguments):
                 output.seek(0)
@@ -398,7 +406,7 @@ class TestCli(unittest.TestCase):
     @patch("dayglyph.datetime", wraps=datetime)
     def test_decode(self, clock: MagicMock, output: io.StringIO, argv: list[str]) -> None:
         clock.now.return_value = datetime(2026, 11, 11, 23, 59, 59, tzinfo=timezone.utc)
-        for token, expected in [("gg", "2013-11-25"), ("☀/", "2019-09-04"), ("Σa", "2042-04-26")]:
+        for token, expected in [("↖↖", "2013-11-25"), ("☃γ", "2019-09-04"), ("a◐", "2042-04-26")]:
             with self.subTest(token=token):
                 output.seek(0)
                 output.truncate()
@@ -407,7 +415,7 @@ class TestCli(unittest.TestCase):
                 self.assertEqual(output.getvalue(), expected + "\n")
         clock.now.assert_called_with(timezone.utc)
 
-    @patch("sys.argv", ["dayglyph", "--decode", "gg", "--reference-date", "0001-01-01"])
+    @patch("sys.argv", ["dayglyph", "--decode", "↖↖", "--reference-date", "0001-01-01"])
     @patch("sys.stdout", new_callable=io.StringIO)
     @patch("dayglyph.datetime", wraps=datetime)
     def test_decode_reference_date(self, clock: MagicMock, output: io.StringIO) -> None:
@@ -429,14 +437,14 @@ class TestCli(unittest.TestCase):
         main()
         text = output.getvalue()
         self.assertIn("Epoch (day 0): 0001-01-01; offset from today: -739930 days", text)
-        self.assertIn("Today      2026-11-11  Φx\n", text)
-        self.assertIn("+1 year    2027-11-11  ◀d\n", text)
-        self.assertIn("-1 year    2025-11-11  ⌂Γ\n", text)
-        self.assertIn("+10 years  2036-11-11  d♯\n", text)
-        self.assertIn("+100 years 2126-11-11  ↗β -> nearest: 1996-12-30\n", text)
+        self.assertIn("Today      2026-11-11  ξ♛\n", text)
+        self.assertIn("+1 year    2027-11-11  ◓ω\n", text)
+        self.assertIn("-1 year    2025-11-11  Γq\n", text)
+        self.assertIn("+10 years  2036-11-11  ω≪\n", text)
+        self.assertIn("+100 years 2126-11-11  kΞ -> nearest: 1996-12-30\n", text)
         self.assertIn("Cycle: 23716 days (~64.9 years)", text)
-        self.assertIn("Past wraparound:   1994-05-25  ⌘x -> 2059-04-30\n", text)
-        self.assertIn("Future wraparound: 2059-05-01  w∉ -> 1994-05-26\n", text)
+        self.assertIn("Past wraparound:   1994-05-25  †♛ -> 2059-04-30\n", text)
+        self.assertIn("Future wraparound: 2059-05-01  ⊘∴ -> 1994-05-26\n", text)
         self.assertNotIn("Special-character tokens:", text)
         clock.now.assert_called_once_with(timezone.utc)
 
@@ -444,10 +452,10 @@ class TestCli(unittest.TestCase):
     @patch("sys.argv", new_callable=list)
     def test_invalid_arguments(self, argv: list[str], output: io.StringIO) -> None:
         for arguments in [
-            ["--test", "2026-01-01"], ["--test", "--decode", "gg"], ["--alphabet", "--test"],
+            ["--test", "2026-01-01"], ["--test", "--decode", "↖↖"], ["--alphabet", "--test"],
             ["--time-separators"], ["--base", "64"], ["--decode", "ee090909"], ["not-a-date"],
             ["--reference-date", "2026-11-11"],
-            ["--timezone", "utc"], ["--decode", "Φx", "--timezone", "both"],
+            ["--timezone", "utc"], ["--decode", "ξ♛", "--timezone", "both"],
             ["2026-11-11", "--reference-date", "2026-11-11"], ["--test", "--reference-date", "2026-11-11"],
             ["--alphabet", "--reference-date", "2026-11-11"],
             ["--decode", "ee", "--reference-date", "not-a-date"],
@@ -455,7 +463,7 @@ class TestCli(unittest.TestCase):
             ["--precision", "minute", "hash"],
             ["--decode", "eee"],
             ["--decode", "eeee", "--reference-date", "2026-11-11T09:40"],
-            ["--decode", "Φx", "--reference-date", "2026-11-11T09:40Z"],
+            ["--decode", "ξ♛", "--reference-date", "2026-11-11T09:40Z"],
             ["--decode", "eeee", "--precision", "minute"],
             ["--test", "--precision", "second"],
         ]:

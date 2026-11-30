@@ -1,6 +1,7 @@
 // Indexed order from the Dayglyph CLI.
-const alphabet = "g◆q☃bl◓⌘w≢∋▼◑:sφ…d△αo♪⌥+≈↘⌗↗∈⌂j@∂r∠¬⁜↖●hη§Ξ≪▶π♜eΛ◒_»⊢⏏⬢v¶Γ↑γ↙aε‽⊙≫♝∀⊣▽⊥♯○λ□∞•♣tΨ⊕nΠ♮Φ∮★≠▲c⊖,≡⊘☀♚p∵☄≤ψ%δz◐♫√/∃♞∴☂⌐←x∉fμ⊤⊗θ☆♛⌁∩¤k♭↓∫≥♠ζ◇ω‡ξ¿◀mβ¡⬡·→Ω«yΣu.■♥†";
+const alphabet = "↖☀.g_≤λ†⊘⊥↑·Σ⬢‡↙rω≡⊢b¤¿je§fk↗Γπ☂☆…☄→≠¬⊙♠♪s■⊕□wμη♜♥♯↘♚:•∵Ωq★∂p◐⊖♭√♫d+♮θ▽≪▼⌘/∩∠⌗⏏∋φ≢∞»ξΨ◒↓h∈Φ⊣t△☃♞vm◀♣∉◇%c▲β,γy⬡∫zαl♛∴○◑≈‽⌐●∀u⊤∮≫ζ∃ψε¶⁜¡x←⌁≥◓oΞ⊗δΛ♝@Π▶a⌥n◆⌂«";
 const base = BigInt(alphabet.length);
+const digitSteps = [1, 3, 5, 9, 13, 15];
 const day = 86400000000n;
 const epoch = Date.parse("0001-01-01T00:00Z");
 const limit = BigInt(Date.parse("+010000-01-01T00:00Z") - epoch) * 1000n;
@@ -35,7 +36,10 @@ function reflectDigits(token) {
     return index;
   });
   const right = indices.pop();
-  return indices.map(index => alphabet[(right - index + alphabet.length) % alphabet.length]).join("") + alphabet[right];
+  return indices.map((index, i) => {
+    const step = digitSteps[indices.length - 1 - i];
+    return alphabet[(step * right - index + alphabet.length) % alphabet.length];
+  }).join("") + alphabet[right];
 }
 
 function encodeGlyph(value, {length, unit}) {
@@ -73,7 +77,7 @@ element("precision").value = "Second";
 const instant = element("instant");
 const token = element("token");
 instant.value = new Date().toISOString();
-element("version").textContent = encodeGlyph(parseInstant("1010-01-01", true), formats[0]);
+element("fingerprint").textContent = encodeGlyph(parseInstant("1010-01-01", true), formats[0]);
 element("alphabet").textContent = alphabet;
 element("count").textContent = alphabet.length + " characters";
 

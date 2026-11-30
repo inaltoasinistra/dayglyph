@@ -151,20 +151,22 @@ ALPHABET = (
 EPOCH = date(1, 1, 1)
 # This fixed date/token pair is a lightweight fingerprint, not a collision-proof version identifier.
 FORMAT_HASH_DATE = date(1010, 1, 1)
-EXPECTED_FORMAT_HASH = "t⌘"
+EXPECTED_FORMAT_HASH = "⏏†"
 
 
 def shuffle_alphabet(alphabet: str) -> str:
     # Stable hashes avoid dependence on Python's randomized hash or RNG versions.
     # The seed and ordering are part of the date format.
     ranked = sorted(
-        (hashlib.sha256(f"dayglyph-v1:{character}".encode("utf-8")).digest(), character)
+        (hashlib.sha256(f"dayglyph-coprime:{character}".encode("utf-8")).digest(), character)
         for character in alphabet
     )
     return "".join(character for _, character in ranked)
 
 
 SHUFFLED_ALPHABET = shuffle_alphabet(ALPHABET)
+# From nearest to farthest left of the final digit; coprime steps visit the full alphabet.
+DIGIT_STEPS = (1, 3, 5, 9, 13, 15)
 CYCLE_DAYS = len(SHUFFLED_ALPHABET) ** 2
 TIME_PRECISIONS = {
     "minute": (4, 60_000_000, "minutes"),
@@ -181,7 +183,11 @@ def reflect_digits(token: str) -> str:
     # Keeping the rightmost index makes the same reflection its own inverse.
     right = SHUFFLED_ALPHABET.index(token[-1])
     base = len(SHUFFLED_ALPHABET)
-    return "".join(SHUFFLED_ALPHABET[(right - SHUFFLED_ALPHABET.index(c)) % base] for c in token[:-1]) + token[-1]
+    digits = [token[-1]]
+    for position, digit in enumerate(reversed(token[:-1])):
+        index = (DIGIT_STEPS[position] * right - SHUFFLED_ALPHABET.index(digit)) % base
+        digits.append(SHUFFLED_ALPHABET[index])
+    return "".join(reversed(digits))
 
 
 def encode_integer(value: int, length: int) -> str:

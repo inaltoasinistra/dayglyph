@@ -1,9 +1,9 @@
 # Dayglyph protocol versions
 
-Use Git tags of the form `p<n>` to identify Dayglyph protocol versions: `p1`, `p2`, `p3`, and so on.
+Identify protocol versions only with sequential Git tags of the form `p<n>`. Do not hard-code numbered
+protocol labels in source, documentation, or the UI.
 Leave the active protocol version untagged. When a commit introduces the next protocol, tag its parent on the
 protocol's development line with the outgoing version: this is the last commit implementing that version.
-For example, create `p1` when `p2` is implemented, and create `p2` only when `p3` is implemented.
 Keep existing protocol tags fixed so they can be compared.
 When pushing code that introduces a new protocol, push the outgoing protocol tag to the same remote in the
 same push as the branch.
