@@ -10,6 +10,8 @@ decode those characters; otherwise, they take up only two characters on screen.
 Dayglyph also encodes UTC timestamps at finer precision in 4–7 characters. Decoding selects the matching date
 or timestamp nearest to now in UTC, or to a reference date you provide.
 
+[Try Dayglyph in your browser](https://inaltoasinistra.github.io/dayglyph/) to encode or decode a token.
+
 ## Usage
 
 Requires Python 3.10+; no dependencies.
