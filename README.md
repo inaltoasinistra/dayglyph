@@ -14,15 +14,15 @@ Requires Python 3.10+; no dependencies.
 
 ```sh
 ./dayglyph                      # Today in UTC
-./dayglyph 2026-11-11            # jx
-./dayglyph --decode 'jx'         # Nearest matching date
-./dayglyph --decode 'jx' --reference-date 2026-11-11  # Use a reference date instead of today
-./dayglyph --precision minute 2026-11-11T09:40:23Z    # ¿←♯x
-./dayglyph --precision second 2026-11-11T09:40:23Z    # ←δ@«≠
-./dayglyph --precision millisecond 2026-11-11T09:40:23.123Z  # ♛▼♫λ☂←
-./dayglyph --precision microsecond 2026-11-11T09:40:23.123456Z  # △/ω⬡←★⌐
-./dayglyph --decode '△/ω⬡←★⌐' --reference-date 2026-11-11
-./dayglyph hash                  # ♮⌘ (format fingerprint)
+./dayglyph 2026-11-11            # Φx
+./dayglyph --decode 'Φx'         # Nearest matching date
+./dayglyph --decode 'Φx' --reference-date 2026-11-11  # Use a reference date instead of today
+./dayglyph --precision minute 2026-11-11T09:40:23Z    # ♠◆≪x
+./dayglyph --precision second 2026-11-11T09:40:23Z    # ↓m¶♚≠
+./dayglyph --precision millisecond 2026-11-11T09:40:23.123Z  # Ωδwηq←
+./dayglyph --precision microsecond 2026-11-11T09:40:23.123456Z  # ☀lζ∩†⌗⌐
+./dayglyph --decode '☀lζ∩†⌗⌐' --reference-date 2026-11-11
+./dayglyph hash                  # t⌘ (format fingerprint)
 ./dayglyph --alphabet            # Indexed and source alphabet orders, and length
 ./dayglyph --test                # Date examples and decoding boundaries around today
 ```
@@ -55,16 +55,21 @@ Run `./docs-scripts/serve.sh` and open <http://localhost:9000/>. Refresh the pag
 
 ## Format
 
+Tokens do not contain a version marker. Decode them with the same protocol used to encode them.
+
 - The alphabet contains 154 characters. Its readable groups and Unicode names are in the source.
 - Encoding order is determined by sorting the SHA-256 digests of `dayglyph-v1:` followed by each character,
   encoded as UTF-8. This seed is part of the format.
 - `--alphabet` prints the indexed encoding order and the order in which the characters appear in the source.
 - Day zero is `0001-01-01` in the proleptic Gregorian calendar.
 - For dates, reduce the number of days since day zero modulo **23,716** (`154²`).
-- Encode that value in base 154, padded to two characters with the zero glyph (`g`).
+- Write the value in base 154, padding with zero indices to the token length (two for dates).
+- For every precision, keep the rightmost index `r` and replace every preceding index `x` with
+  `(r - x) mod 154`. Look up the resulting indices in the shuffled alphabet. To decode, apply the same
+  subtraction again before reading the base-154 value.
 - Decoding chooses the nearest matching date within years 1–9999, preferring the future on an exact tie.
 
-`dayglyph hash` encodes the fixed date `1010-01-01` and prints its token. The expected token is pinned to `♮⌘`;
+`dayglyph hash` encodes the fixed date `1010-01-01` and prints its token. The expected token is pinned to `t⌘`;
 if the computed token differs, the command still prints it, reports the mismatch on stderr, and exits with status 1.
 This is a quick format check, not a collision-proof identifier: different encoding rules could produce the same token.
 

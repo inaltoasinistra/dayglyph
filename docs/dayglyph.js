@@ -28,6 +28,16 @@ function parseInstant(input, allowDate) {
   return value;
 }
 
+function reflectDigits(token) {
+  const indices = Array.from(token, digit => {
+    const index = alphabet.indexOf(digit);
+    if (index < 0) throw Error("Character outside the alphabet: " + digit);
+    return index;
+  });
+  const right = indices.pop();
+  return indices.map(index => alphabet[(right - index + alphabet.length) % alphabet.length]).join("") + alphabet[right];
+}
+
 function encodeGlyph(value, {length, unit}) {
   let offset = value / unit;
   let result = "";
@@ -35,17 +45,15 @@ function encodeGlyph(value, {length, unit}) {
     result = alphabet[Number(offset % base)] + result;
     offset /= base;
   }
-  return result;
+  return reflectDigits(result);
 }
 
 function decodeGlyph(token, reference) {
   const format = formats.find(f => f.length === [...token].length);
   if (!format) throw Error("Enter a glyph of 2, 4, 5, 6 or 7 characters.");
   let residue = 0n;
-  for (const digit of token) {
-    const index = alphabet.indexOf(digit);
-    if (index < 0) throw Error("Character outside the alphabet: " + digit);
-    residue = residue * base + BigInt(index);
+  for (const digit of reflectDigits(token)) {
+    residue = residue * base + BigInt(alphabet.indexOf(digit));
   }
   if (format.unit === day) reference = reference / day * day;
   const first = residue * format.unit;

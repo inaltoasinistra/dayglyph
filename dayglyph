@@ -151,7 +151,7 @@ ALPHABET = (
 EPOCH = date(1, 1, 1)
 # This fixed date/token pair is a lightweight fingerprint, not a collision-proof version identifier.
 FORMAT_HASH_DATE = date(1010, 1, 1)
-EXPECTED_FORMAT_HASH = "♮⌘"
+EXPECTED_FORMAT_HASH = "t⌘"
 
 
 def shuffle_alphabet(alphabet: str) -> str:
@@ -177,30 +177,32 @@ PRECISION_ALIASES = {"milli": "millisecond", "micro": "microsecond"}
 MICROSECONDS_PER_DAY = 86_400_000_000
 
 
-def encode_integer(value: int) -> str:
+def reflect_digits(token: str) -> str:
+    # Keeping the rightmost index makes the same reflection its own inverse.
+    right = SHUFFLED_ALPHABET.index(token[-1])
+    base = len(SHUFFLED_ALPHABET)
+    return "".join(SHUFFLED_ALPHABET[(right - SHUFFLED_ALPHABET.index(c)) % base] for c in token[:-1]) + token[-1]
+
+
+def encode_integer(value: int, length: int) -> str:
     if value < 0:
         raise ValueError("Value must be nonnegative")
-    if value == 0:
-        return SHUFFLED_ALPHABET[0]
     digits = []
-    while value:
+    for _ in range(length):
         value, remainder = divmod(value, len(SHUFFLED_ALPHABET))
         digits.append(SHUFFLED_ALPHABET[remainder])
-    return "".join(reversed(digits))
+    return reflect_digits("".join(reversed(digits)))
 
 
 def encode_date(value: date) -> str:
     days = (value - EPOCH).days % CYCLE_DAYS
-    return encode_integer(days).rjust(2, SHUFFLED_ALPHABET[0])
+    return encode_integer(days, 2)
 
 
 def parse_token(token: str) -> date:
     if len(token) != 2:
         raise ValueError("Expected exactly two day characters")
-    days = 0
-    for digit in token:
-        days = days * len(SHUFFLED_ALPHABET) + SHUFFLED_ALPHABET.index(digit)
-    return EPOCH + timedelta(days=days)
+    return EPOCH + timedelta(days=parse_integer(token))
 
 
 def nearest_occurrence(value: date, reference: date) -> date:
@@ -240,7 +242,7 @@ def timestamp_microseconds(value: datetime) -> int:
 
 def parse_integer(token: str) -> int:
     value = 0
-    for digit in token:
+    for digit in reflect_digits(token):
         value = value * len(SHUFFLED_ALPHABET) + SHUFFLED_ALPHABET.index(digit)
     return value
 
@@ -249,7 +251,7 @@ def encode_timestamp(value: datetime, precision: str) -> str:
     length, unit_microseconds, _ = TIME_PRECISIONS[precision]
     offset = timestamp_offset(value, unit_microseconds)
     # A timestamp's cycle is its entire alphabet-base capacity, not the date glyph's day-aligned cycle.
-    return encode_integer(offset % len(SHUFFLED_ALPHABET) ** length).rjust(length, SHUFFLED_ALPHABET[0])
+    return encode_integer(offset, length)
 
 
 def decode_timestamp(token: str, reference: datetime | None = None) -> datetime:
