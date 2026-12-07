@@ -42,8 +42,7 @@ function reflectDigits(token) {
   }).join("") + alphabet[right];
 }
 
-function encodeGlyph(value, {length, unit}) {
-  let offset = value / unit;
+function encodeInteger(offset, length) {
   let result = "";
   for (let i = 0; i < length; i++) {
     result = alphabet[Number(offset % base)] + result;
@@ -52,13 +51,22 @@ function encodeGlyph(value, {length, unit}) {
   return reflectDigits(result);
 }
 
-function decodeGlyph(token, reference) {
-  const format = formats.find(f => f.length === [...token].length);
-  if (!format) throw Error("Enter a glyph of 2, 4, 5, 6 or 7 characters.");
+function encodeGlyph(value, {length, unit}) {
+  return encodeInteger(value / unit, length);
+}
+
+function decodeInteger(token) {
   let residue = 0n;
   for (const digit of reflectDigits(token)) {
     residue = residue * base + BigInt(alphabet.indexOf(digit));
   }
+  return residue;
+}
+
+function decodeGlyph(token, reference) {
+  const format = formats.find(f => f.length === [...token].length);
+  if (!format) throw Error("Enter a glyph of 2, 4, 5, 6 or 7 characters.");
+  const residue = decodeInteger(token);
   if (format.unit === day) reference = reference / day * day;
   const first = residue * format.unit;
   const cycle = base ** BigInt(format.length) * format.unit;

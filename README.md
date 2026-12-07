@@ -10,7 +10,7 @@ decode those characters; otherwise, they take up only two characters on screen.
 Dayglyph also encodes UTC timestamps at finer precision in 4–7 characters. Decoding selects the matching date
 or timestamp nearest to now in UTC, or to a reference date you provide.
 
-[Try Dayglyph in your browser](https://inaltoasinistra.github.io/dayglyph/) to encode or decode a token.
+[Try Dayglyph in your browser](https://inaltoasinistra.github.io/dayglyph/) to convert dates, timestamps, or text.
 
 ## Usage
 
@@ -80,6 +80,11 @@ characters, including the newline printed by `encode`. The CLI holds the payload
   blocks, and nonzero padding.
 
 ## Web preview
+
+The **Data** box tries to decode input starting with `⏏†` and encodes everything else as text. Click **Encode** to
+encode the literal input with a fresh seed, or **Decode** to check it as a token. Editing the input resumes automatic
+detection. **Copy output** copies the displayed result. Binary previews use `·` for invalid UTF-8 bytes and
+non-printable characters. To recover exact binary data, use the CLI.
 
 Run `./docs-scripts/serve.sh` and open <http://localhost:9000/>. Refresh the page after editing files in `docs/`. Press Ctrl+C to stop the server.
 
