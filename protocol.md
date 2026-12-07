@@ -11,7 +11,7 @@ was obtained with `./dayglyph 1010-01-01`.
 | `◑y`        | [`3e03022`][3e03022] | [`7ad3bc6`][7ad3bc6] |
 | `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
 | `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
-| `⏏†`        | [`5832f0a`][5832f0a] | [`5832f0a`][5832f0a] |
+| `⏏†`        | [`5832f0a`][5832f0a] | [`39ee494`][39ee494] |
 
 The first two rows share `om` because [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
 The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and introduced coprime steps for timestamp digits.
@@ -27,3 +27,4 @@ The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and int
 [934d48a]: https://github.com/inaltoasinistra/dayglyph/commit/934d48a445e97864688b31b6664844967669d0db
 [91f4488]: https://github.com/inaltoasinistra/dayglyph/commit/91f448821acee7cd84f8b66dcd72d78403190840
 [5832f0a]: https://github.com/inaltoasinistra/dayglyph/commit/5832f0a270f2271047e7328de73cb1dc36447ff0
+[39ee494]: https://github.com/inaltoasinistra/dayglyph/commit/39ee4946816d6b529ed17726a36d455440fbe81e

@@ -34,6 +34,65 @@ shuffle_alphabet = dayglyph.shuffle_alphabet
 REFERENCE = date(2026, 11, 11)
 
 
+class TestData(unittest.TestCase):
+    executable = str(Path(__file__).with_name("dayglyph"))
+
+    def test_wire_vector(self) -> None:
+        token = "⏏†∠⌁☆⌥n⊘≈↙⬢⊥≤g☀☀πf≡↑λ..w♠k↙⊥gg"
+        self.assertEqual(dayglyph.encode_data(bytes(18), 0), token)
+        self.assertEqual(dayglyph.decode_data(token + "ignored"), bytes(18))
+
+    def test_all_seed_bytes(self) -> None:
+        data = bytes(range(256)) + bytes(6 * 154)
+        for seed in range(256):
+            token = dayglyph.encode_data(data, seed)
+            self.assertEqual(dayglyph.decode_data(token), data)
+
+    def test_seed_shifts_payload(self) -> None:
+        blocks = bytes(12)
+        first = dayglyph.encode_data(blocks, 0)
+        shifted = dayglyph.encode_data(blocks, 1)
+        alias = dayglyph.encode_data(blocks, 155)
+        self.assertNotEqual(first[9:16], shifted[9:16])
+        self.assertEqual(first[16:], shifted[9:16])
+        self.assertNotEqual(shifted[:9], alias[:9])
+        self.assertEqual(shifted[9:], alias[9:])
+
+    @patch("dayglyph.secrets.randbelow")
+    def test_seed_distribution(self, random_below: MagicMock) -> None:
+        seeds = set()
+        for remainder in range(154):
+            for coin in (0, 1):
+                random_below.reset_mock()
+                random_below.side_effect = [remainder, coin]
+                seed = dayglyph.generate_data_seed()
+                seeds.add(seed)
+                self.assertEqual(seed % 154, remainder)
+                bounds = [call.args[0] for call in random_below.call_args_list]
+                self.assertEqual(bounds, [154, 2] if remainder <= 101 else [154])
+        self.assertEqual(seeds, set(range(256)))
+
+    def test_invalid_frames(self) -> None:
+        frame = dayglyph.encode_data(b"\xff", 255)
+        bad_padding = dayglyph.encode_data(b"\xff\x01", 255)[9:]
+        for token in (
+            "", frame[:8], frame[:-1], frame[:9] + "!!!!!!!", frame[:9] + bad_padding,
+            "⏏†" + dayglyph.encode_integer(2 << 40, 7),
+            "⏏†" + dayglyph.encode_integer(1 << 48, 7),
+            frame[:9] + dayglyph.encode_integer(1 << 49, 7),
+        ):
+            with self.subTest(token=token), self.assertRaises(ValueError):
+                dayglyph.decode_data(token)
+
+    def test_cli(self) -> None:
+        for length in (0, 1, 5, 6, 7, 255):
+            data = bytes(range(length))
+            token = subprocess.check_output([self.executable, "encode"], input=data).decode().rstrip("\n")
+            self.assertEqual(len(token), 9 + 7 * ((length + 5) // 6))
+            self.assertEqual(subprocess.check_output([self.executable, "decode"], input=(token + "\n").encode()), data)
+            self.assertEqual(subprocess.check_output([self.executable, "--decode", token]), data)
+
+
 class TestAlphabet(unittest.TestCase):
     def test_membership(self) -> None:
         expected = (

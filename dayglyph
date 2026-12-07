@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Dayglyph: encode dates or timestamps as short Unicode tokens."""
+"""Dayglyph: encode dates, timestamps, or arbitrary bytes as Unicode tokens."""
 
 import argparse
 import hashlib
+import io
+import secrets
 import sys
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
+from typing import TextIO
 
 
 # Keep visual groups reviewable; the encoding order is derived independently below.
@@ -253,6 +256,64 @@ def parse_integer(token: str) -> int:
     return value
 
 
+def generate_data_seed() -> int:
+    base = len(SHUFFLED_ALPHABET)
+    remainder = secrets.randbelow(base)
+    # Choose the residue first: 256 raw byte values do not divide evenly among 154 counters.
+    if remainder + base < 256 and secrets.randbelow(2):
+        return remainder + base
+    return remainder
+
+
+def shift_last_digit(value: int, counter: int) -> int:
+    base = len(SHUFFLED_ALPHABET)
+    last = value % base
+    return value - last + (last + counter) % base
+
+
+def encode_data(data: bytes, seed: int) -> str:
+    header = bytes([1, seed]) + len(data).to_bytes(4, "big")
+    parts = [EXPECTED_FORMAT_HASH, encode_integer(int.from_bytes(header, "big"), 7)]
+    for offset in range(0, len(data), 6):
+        block = data[offset:offset + 6].ljust(6, b"\0")
+        value = shift_last_digit(int.from_bytes(block, "big"), seed + offset // 6 + 1)
+        parts.append(encode_integer(value, 7))
+    return "".join(parts)
+
+
+def read_data_block(stream: TextIO, counter: int) -> bytes:
+    token = stream.read(7)
+    if len(token) != 7:
+        raise ValueError("Truncated data token")
+    if any(digit not in SHUFFLED_ALPHABET for digit in token):
+        raise ValueError("Invalid data glyph")
+    value = shift_last_digit(parse_integer(token), -counter)
+    if value >= 1 << 48:
+        raise ValueError("Data block exceeds six bytes")
+    return value.to_bytes(6, "big")
+
+
+def read_data(stream: TextIO) -> bytes:
+    if stream.read(2) != EXPECTED_FORMAT_HASH:
+        raise ValueError(f"Expected data prefix {EXPECTED_FORMAT_HASH}")
+    header = read_data_block(stream, 0)
+    if header[0] != 1:
+        raise ValueError(f"Unsupported data protocol: {header[0]}")
+    length = int.from_bytes(header[2:], "big")
+    data = bytearray()
+    for offset in range(0, length, 6):
+        block = read_data_block(stream, header[1] + offset // 6 + 1)
+        remaining = length - offset
+        if any(block[remaining:]):
+            raise ValueError("Nonzero data padding")
+        data.extend(block[:remaining])
+    return bytes(data)
+
+
+def decode_data(token: str) -> bytes:
+    return read_data(io.StringIO(token))
+
+
 def encode_timestamp(value: datetime, precision: str) -> str:
     length, unit_microseconds, _ = TIME_PRECISIONS[precision]
     offset = timestamp_offset(value, unit_microseconds)
@@ -449,22 +510,54 @@ def id_main(argv: list[str]) -> None:
         parser.error(str(error))
 
 
+def print_decoded(token: str, reference: str | None, zone: str | None) -> None:
+    if len(token) >= 9 and token.startswith(EXPECTED_FORMAT_HASH):
+        if reference is not None or zone is not None:
+            raise ValueError("Date and timezone options do not apply to data")
+        sys.stdout.buffer.write(decode_data(token))
+    else:
+        print(decode_token(token, reference, zone))
+
+
+def data_main(command: str, argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog=f"dayglyph {command}")
+    if command == "encode":
+        parser.add_argument("text", nargs="?", help="UTF-8 text (default: read raw bytes from stdin)")
+    else:
+        parser.add_argument("token", nargs="?", help="token (default: read one data token from stdin)")
+    arguments = parser.parse_args(argv)
+    try:
+        if command == "encode":
+            data = sys.stdin.buffer.read() if arguments.text is None else arguments.text.encode()
+            print(encode_data(data, generate_data_seed()))
+        elif arguments.token is None:
+            sys.stdout.buffer.write(read_data(sys.stdin))
+        else:
+            print_decoded(arguments.token, None, None)
+    except (ValueError, OverflowError) as error:
+        parser.error(str(error))
+
+
 def main() -> None:
     # Dispatch before parsing so a bare ISO date remains valid without an encode subcommand.
     if sys.argv[1:2] == ["id"]:
         return id_main(sys.argv[2:])
+    if sys.argv[1:2] in (["encode"], ["decode"]):
+        return data_main(sys.argv[1], sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("date", nargs="?", help="date:  YYYY-MM-DD\n"
                         "UTC:   YYYY-MM-DDTHH:MM[:SS[.ffffff]]Z\n"
                         "offset: YYYY-MM-DDTHH:MM[:SS[.ffffff]]±HH:MM\n"
                         "local: YYYY-MM-DDTHH:MM[:SS[.ffffff]] (no offset)\n"
                         "hash: format fingerprint (1010-01-01)\n"
-                        "id [LAST_ID]: generate a monotonic ID\n"
+                         "id [LAST_ID]: generate a monotonic ID\n"
+                         "encode [TEXT]: encode bytes (default: stdin)\n"
+                         "decode [TOKEN]: decode a token (default: data from stdin)\n"
                         "no input: current time\n"
                         "timestamps are converted to UTC before encoding")
     parser.add_argument("--precision", choices=("date", *TIME_PRECISIONS, *PRECISION_ALIASES), default="date",
                         help="information to encode (default: date)")
-    parser.add_argument("--decode", metavar="TOKEN", help="show the matching date or timestamp nearest to now in UTC")
+    parser.add_argument("--decode", metavar="TOKEN", help="decode a date, timestamp, or binary data token")
     parser.add_argument("--timezone", choices=("utc", "local"),
                         help="print decoded timestamps in one timezone (default: UTC then local)")
     parser.add_argument("--reference-date", metavar="YYYY-MM-DD", help="reference date at midnight UTC")
@@ -478,7 +571,7 @@ def main() -> None:
         elif arguments.test:
             show_examples(datetime.now(timezone.utc).date())
         elif arguments.decode is not None:
-            print(decode_token(arguments.decode, arguments.reference_date, arguments.timezone))
+            print_decoded(arguments.decode, arguments.reference_date, arguments.timezone)
         elif arguments.date == "hash":
             show_format_hash()
         else:

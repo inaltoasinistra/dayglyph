@@ -53,13 +53,37 @@ one microsecond. IDs are ordered by **decoded time**, not by sorting the glyph s
 The command stores no state: callers must pass the latest ID in sequence. Tokens repeat, so the previous ID
 is interpreted relative to the current UTC clock using the decoding ranges below.
 
+## Arbitrary data (CLI)
+
+```sh
+./dayglyph encode < input.bin > token.txt
+./dayglyph decode < token.txt > output.bin
+token=$(./dayglyph encode 'hello')
+./dayglyph decode "$token"      # writes the original UTF-8 bytes, without adding a newline
+```
+
+`encode` takes raw bytes from stdin or a UTF-8 text argument. `decode` reads one data token from stdin,
+or accepts a token argument like `--decode`. The decoder stops at the declared length and ignores any following
+characters, including the newline printed by `encode`. The CLI holds the payload in memory.
+
+- A data token starts with literal `⏏†`. Its seven-glyph header encodes six bytes: `01` (protocol byte),
+  one seed byte, and a four-byte unsigned big-endian payload length. The header uses the ordinary digit mixer.
+- Split the payload into six-byte blocks, zero-padding the last block on the right. Encode each block as a
+  big-endian integer in seven base-154 digits. Before mixing, add `seed + block_number` to the rightmost digit
+  modulo 154, without carrying. Blocks are numbered from one. Decoding unmixes first, then subtracts the offset.
+- The encoder chooses a uniform remainder from 0 through 153. For remainders 0 through 101, it chooses equally
+  between that value and that value plus 154. All 256 seed bytes are valid; each starting counter is equally likely.
+- An empty payload has only the prefix and header. In general the token uses `9 + 7 × ceil(bytes / 6)` glyphs.
+  The bare `⏏†` is still a date token. A decoder rejects unsupported protocol bytes, truncated or out-of-range
+  blocks, and nonzero padding.
+
 ## Web preview
 
 Run `./docs-scripts/serve.sh` and open <http://localhost:9000/>. Refresh the page after editing files in `docs/`. Press Ctrl+C to stop the server.
 
 ## Format
 
-Tokens do not contain a version marker. Decode them with the same protocol used to encode them.
+Date and timestamp tokens do not contain a version marker. Decode them with the same protocol used to encode them.
 
 - The alphabet contains 154 characters. Its readable groups and Unicode names are in the source.
 - Encoding order is determined by sorting the SHA-256 digests of `dayglyph-coprime:` followed by each character,
