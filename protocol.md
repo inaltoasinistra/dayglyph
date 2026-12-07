@@ -1,23 +1,28 @@
 # Dayglyph protocol history
 
-The format hash is the token for `1010-01-01`. Each row covers an inclusive range of commits using the same token
-format. The last row ends at the latest verified commit. For revisions predating `./dayglyph hash`, the fingerprint
-was obtained with `./dayglyph 1010-01-01`.
+Dayglyph's protocol defines what each valid token means. A new token format **extends the same protocol** if the
+new decoder still reads every previously valid token and gives it the same meaning under the same decoding conditions
+(for example, the same reference date). Older decoders need not understand the new tokens. A change that rejects or
+reinterprets a previously valid token breaks compatibility.
+
+Each row records the inclusive range of verified commits for one protocol, including its compatible extensions.
+A new row marks a breaking change. The format hash is the token for the single
+date `1010-01-01`; matching hashes alone do not establish compatibility. For revisions predating `./dayglyph hash`,
+the fingerprint was obtained with `./dayglyph 1010-01-01`.
 
 | Format hash | First commit         | Last commit          |
 |:------------|:---------------------|:---------------------|
-| `om`        | [`3d77536`][3d77536] | [`20b032d`][20b032d] |
-| `om`        | [`db1d6ad`][db1d6ad] | [`015d12d`][015d12d] |
+| `om`        | [`3d77536`][3d77536] | [`015d12d`][015d12d] |
 | `◑y`        | [`3e03022`][3e03022] | [`7ad3bc6`][7ad3bc6] |
 | `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
 | `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
-| `⏏†`        | [`5832f0a`][5832f0a] | [`39ee494`][39ee494] |
+| `⏏†`        | [`5832f0a`][5832f0a] | [`68e3c48`][68e3c48] |
 
-The first two rows share `om` because [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
+Within `om`, [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
 The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and introduced coprime steps for timestamp digits.
+Within `⏏†`, [`68e3c48`][68e3c48] added binary data tokens while preserving all date and timestamp tokens.
 
 [3d77536]: https://github.com/inaltoasinistra/dayglyph/commit/3d77536283d91460abb28aecca08cec00e5cf35f
-[20b032d]: https://github.com/inaltoasinistra/dayglyph/commit/20b032db6dcead81d42a222c111c1f6e119f0d20
 [db1d6ad]: https://github.com/inaltoasinistra/dayglyph/commit/db1d6add7c525074d9988982b890ffdf39e12612
 [015d12d]: https://github.com/inaltoasinistra/dayglyph/commit/015d12d97412be1c1221ccd57392aa5e17a4f8b2
 [3e03022]: https://github.com/inaltoasinistra/dayglyph/commit/3e03022cd855505b4d14e06e2dca0158b140064d
@@ -27,4 +32,4 @@ The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and int
 [934d48a]: https://github.com/inaltoasinistra/dayglyph/commit/934d48a445e97864688b31b6664844967669d0db
 [91f4488]: https://github.com/inaltoasinistra/dayglyph/commit/91f448821acee7cd84f8b66dcd72d78403190840
 [5832f0a]: https://github.com/inaltoasinistra/dayglyph/commit/5832f0a270f2271047e7328de73cb1dc36447ff0
-[39ee494]: https://github.com/inaltoasinistra/dayglyph/commit/39ee4946816d6b529ed17726a36d455440fbe81e
+[68e3c48]: https://github.com/inaltoasinistra/dayglyph/commit/68e3c4858b6116361d1e4e4c68b76f260a5de015

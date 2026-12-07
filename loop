@@ -1,0 +1,2 @@
+#!/bin/bash
+for i in {1..2000}; do echo -n "$(dayglyph --precision milli)ω"; sleep 0.05; done

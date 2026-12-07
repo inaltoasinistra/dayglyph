@@ -26,6 +26,8 @@ Requires Python 3.10+; no dependencies.
 ./dayglyph --precision millisecond 2026-11-11T09:40:23.123Z  # ∴∞⌂α.l
 ./dayglyph --precision microsecond 2026-11-11T09:40:23.123456Z  # ∀◑▲∫θfα
 ./dayglyph --decode '∀◑▲∫θfα' --reference-date 2026-11-11
+./dayglyph encode 'hello'        # Example: ⏏†ψ♫♮↑v⊗◇¤_♥x§◇⊕ (output varies with the random seed)
+./dayglyph decode '⏏†ψ♫♮↑v⊗◇¤_♥x§◇⊕'  # hello
 ./dayglyph hash                  # ⏏† (format fingerprint)
 ./dayglyph --alphabet            # Indexed and source alphabet orders, and length
 ./dayglyph --test                # Date examples and decoding boundaries around today
