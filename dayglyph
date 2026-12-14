@@ -271,8 +271,12 @@ def shift_last_digit(value: int, counter: int) -> int:
     return value - last + (last + counter) % base
 
 
+def make_data_header(length: int, seed: int) -> bytes:
+    return bytes([1, seed]) + length.to_bytes(4, "big")
+
+
 def encode_data(data: bytes, seed: int) -> str:
-    header = bytes([1, seed]) + len(data).to_bytes(4, "big")
+    header = make_data_header(len(data), seed)
     parts = [EXPECTED_FORMAT_HASH, encode_integer(int.from_bytes(header, "big"), 7)]
     for offset in range(0, len(data), 6):
         block = data[offset:offset + 6].ljust(6, b"\0")
@@ -293,12 +297,17 @@ def read_data_block(stream: TextIO, counter: int) -> bytes:
     return value.to_bytes(6, "big")
 
 
-def read_data(stream: TextIO) -> bytes:
+def read_data_header(stream: TextIO) -> bytes:
     if stream.read(2) != EXPECTED_FORMAT_HASH:
         raise ValueError(f"Expected data prefix {EXPECTED_FORMAT_HASH}")
     header = read_data_block(stream, 0)
     if header[0] != 1:
         raise ValueError(f"Unsupported data protocol: {header[0]}")
+    return header
+
+
+def read_data(stream: TextIO) -> bytes:
+    header = read_data_header(stream)
     length = int.from_bytes(header[2:], "big")
     data = bytearray()
     for offset in range(0, length, 6):
@@ -519,9 +528,31 @@ def print_decoded(token: str, reference: str | None, zone: str | None) -> None:
         print(decode_token(token, reference, zone))
 
 
+def parse_data_seed(value: str) -> int:
+    seed = int(value)
+    if not 0 <= seed <= 255:
+        raise argparse.ArgumentTypeError("seed must be between 0 and 255")
+    return seed
+
+
+def print_data_header(header: bytes) -> None:
+    print(f"protocol: {header[0]}\nseed: {header[1]}\nlength_bytes: {int.from_bytes(header[2:], 'big')}")
+
+
+def print_encoded_data(data: bytes, seed: int, header_only: bool) -> None:
+    if header_only:
+        print_data_header(make_data_header(len(data), seed))
+    else:
+        print(encode_data(data, seed))
+
+
 def data_main(command: str, argv: list[str]) -> None:
     parser = argparse.ArgumentParser(prog=f"dayglyph {command}")
+    default_output = "encoded token" if command == "encode" else "decoded value"
+    parser.add_argument("--header", action="store_true",
+                        help=f"print only the data header as YAML (default: print the {default_output})")
     if command == "encode":
+        parser.add_argument("--seed", type=parse_data_seed, metavar="N", help="seed byte, 0 to 255 (default: random)")
         parser.add_argument("text", nargs="?", help="UTF-8 text (default: read raw bytes from stdin)")
     else:
         parser.add_argument("token", nargs="?", help="token (default: read one data token from stdin)")
@@ -529,7 +560,11 @@ def data_main(command: str, argv: list[str]) -> None:
     try:
         if command == "encode":
             data = sys.stdin.buffer.read() if arguments.text is None else arguments.text.encode()
-            print(encode_data(data, generate_data_seed()))
+            seed = generate_data_seed() if arguments.seed is None else arguments.seed
+            print_encoded_data(data, seed, arguments.header)
+        elif arguments.header:
+            stream = sys.stdin if arguments.token is None else io.StringIO(arguments.token)
+            print_data_header(read_data_header(stream))
         elif arguments.token is None:
             sys.stdout.buffer.write(read_data(sys.stdin))
         else:
@@ -551,8 +586,10 @@ def main() -> None:
                         "local: YYYY-MM-DDTHH:MM[:SS[.ffffff]] (no offset)\n"
                         "hash: format fingerprint (1010-01-01)\n"
                          "id [LAST_ID]: generate a monotonic ID\n"
-                         "encode [TEXT]: encode bytes (default: stdin)\n"
-                         "decode [TOKEN]: decode a token (default: data from stdin)\n"
+                         "encode [--seed N] [--header] [TEXT]: encode bytes (default: stdin)\n"
+                         "decode [--header] [TOKEN]: decode a token (default: data from stdin)\n"
+                         "  --seed N: use a fixed seed byte, 0 to 255 (default: random)\n"
+                         "  --header: print only the data header as YAML\n"
                         "no input: current time\n"
                         "timestamps are converted to UTC before encoding")
     parser.add_argument("--precision", choices=("date", *TIME_PRECISIONS, *PRECISION_ALIASES), default="date",

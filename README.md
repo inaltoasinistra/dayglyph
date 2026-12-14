@@ -68,6 +68,17 @@ token=$(./dayglyph encode 'hello')
 or accepts a token argument like `--decode`. The decoder stops at the declared length and ignores any following
 characters, including the newline printed by `encode`. The CLI holds the payload in memory.
 
+Use `encode --seed N` (0–255) to generate reproducible tokens; omitting it chooses a random seed.
+`encode --header` prints the header it would encode. `decode --header` prints the declared header
+without reading or validating the payload. Both print the same YAML fields. For example,
+`./dayglyph encode --header --seed 42 'café'` prints:
+
+```yaml
+protocol: 1
+seed: 42
+length_bytes: 5
+```
+
 - A data token starts with literal `⏏†`. Its seven-glyph header encodes six bytes: `01` (protocol byte),
   one seed byte, and a four-byte unsigned big-endian payload length. The header uses the ordinary digit mixer.
 - Split the payload into six-byte blocks, zero-padding the last block on the right. Encode each block as a

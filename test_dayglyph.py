@@ -45,6 +45,8 @@ class TestData(unittest.TestCase):
                 payload = bytes.fromhex(vector["payload_hex"])
                 token = vector["token"]
                 self.assertEqual(dayglyph.encode_data(payload, vector["seed"]), token)
+                command = [self.executable, "encode", "--seed", str(vector["seed"])]
+                self.assertEqual(subprocess.check_output(command, input=payload).decode(), token + "\n")
                 self.assertEqual(dayglyph.decode_data(token), payload)
                 self.assertEqual(dayglyph.decode_data(token + "ignored"), payload)
 
@@ -89,6 +91,27 @@ class TestData(unittest.TestCase):
         ):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 dayglyph.decode_data(token)
+
+    def test_cli_header(self) -> None:
+        expected = b"protocol: 1\nseed: 42\nlength_bytes: 5\n"
+        encode = [self.executable, "encode", "--seed", "42", "--header"]
+        self.assertEqual(subprocess.check_output([*encode, "café"]), expected)
+        self.assertEqual(subprocess.check_output(encode, input=b"\xff" * 5), expected)
+        token = dayglyph.encode_data(b"hello", 42)
+        decode = [self.executable, "decode", "--header"]
+        self.assertEqual(subprocess.check_output([*decode, token]), expected)
+        self.assertEqual(subprocess.check_output(decode, input=token[:9].encode()), expected)
+
+    def test_cli_invalid_options(self) -> None:
+        for args in (
+            ["encode", "--seed", "-1"], ["encode", "--seed", "256"], ["encode", "--seed", "x"],
+            ["decode", "--seed", "1"], ["decode", "--header", "mζ"],
+            ["decode", "--header", "⏏†"], ["decode", "--header", "⏏†" + dayglyph.encode_integer(2 << 40, 7)],
+        ):
+            with self.subTest(args=args):
+                result = subprocess.run([self.executable, *args], input=b"", capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, b"")
 
     def test_cli(self) -> None:
         for length in (0, 1, 5, 6, 7, 255):
@@ -438,6 +461,8 @@ class TestCli(unittest.TestCase):
         self.assertIn("YYYY-MM-DDTHH:MM[:SS[.ffffff]]±HH:MM", result.stdout)
         self.assertIn("local: YYYY-MM-DDTHH:MM[:SS[.ffffff]] (no offset)", result.stdout)
         self.assertIn("no input: current time", result.stdout)
+        self.assertIn("encode [--seed N] [--header] [TEXT]", result.stdout)
+        self.assertIn("decode [--header] [TOKEN]", result.stdout)
         self.assertIn("timestamps are converted to UTC before encoding", result.stdout)
 
     @patch("sys.argv", ["dayglyph", "--precision", "second"])
