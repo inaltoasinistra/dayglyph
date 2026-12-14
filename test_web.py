@@ -17,6 +17,37 @@ class BrowserResult(HTMLParser):
 
 @unittest.skipUnless(shutil.which("chromium"), "requires headless Chromium")
 class TestWebConverter(unittest.TestCase):
+    def run_browser_script(self, script: str) -> dict:
+        docs = Path(__file__).resolve().parent / "docs"
+        with tempfile.TemporaryDirectory() as directory:
+            page = Path(directory) / "index.html"
+            html = (docs / "index.html").read_text()
+            html = html.replace("<meta charset", f'<base href="{docs.as_uri()}/"><meta charset', 1)
+            page.write_text(html.replace("</html>", f"<script>{script}</script></html>"))
+            rendered = subprocess.check_output([
+                "chromium", "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files",
+                f"--user-data-dir={directory}/profile", "--dump-dom", page.as_uri(),
+            ], stderr=subprocess.DEVNULL, text=True, timeout=30)
+        parser = BrowserResult()
+        parser.feed(rendered)
+        self.assertIsNotNone(parser.result)
+        return json.loads(parser.result or "{}")
+
+    def test_wire_vectors(self) -> None:
+        vectors = json.loads((Path(__file__).parent / "tests/data_vectors.json").read_text())
+        script = """
+          const results = VECTORS.map(({payload_hex, seed, token}) => {
+            const bytes = Uint8Array.from(payload_hex.match(/../g) ?? [], byte => parseInt(byte, 16));
+            return {token: encodeData(bytes, seed), bytes: Array.from(decodeData(token))};
+          });
+          document.body.dataset.result = JSON.stringify({results});
+        """
+        result = self.run_browser_script(script.replace("VECTORS", json.dumps(vectors)))
+        for vector, actual in zip(vectors, result["results"], strict=True):
+            with self.subTest(seed=vector["seed"]):
+                self.assertEqual(actual["token"], vector["token"])
+                self.assertEqual(bytes(actual["bytes"]), bytes.fromhex(vector["payload_hex"]))
+
     def test_converter(self) -> None:
         root = Path(__file__).resolve().parent
         cli = str(root / "dayglyph")
@@ -79,22 +110,9 @@ class TestWebConverter(unittest.TestCase):
           document.body.dataset.result = JSON.stringify(result);
         })().catch(error => document.body.dataset.result = JSON.stringify({error: String(error)}));
         """
-        with tempfile.TemporaryDirectory() as directory:
-            page = Path(directory) / "index.html"
-            html = (root / "docs/index.html").read_text()
-            base_url = (root / "docs").as_uri() + "/"
-            html = html.replace("<meta charset", f'<base href="{base_url}"><meta charset', 1)
-            script = script.replace("BINARY_TOKEN", json.dumps(binary))
-            script = script.replace("REPEATED_TOKEN", json.dumps(repeated_token))
-            page.write_text(html.replace("</html>", f"<script>{script}</script></html>"))
-            rendered = subprocess.check_output([
-                "chromium", "--headless", "--no-sandbox", "--disable-gpu", "--allow-file-access-from-files",
-                f"--user-data-dir={directory}/profile", "--dump-dom", page.as_uri(),
-            ], stderr=subprocess.DEVNULL, text=True, timeout=30)
-        parser = BrowserResult()
-        parser.feed(rendered)
-        self.assertIsNotNone(parser.result)
-        result = json.loads(parser.result or "{}")
+        script = script.replace("BINARY_TOKEN", json.dumps(binary))
+        script = script.replace("REPEATED_TOKEN", json.dumps(repeated_token))
+        result = self.run_browser_script(script)
         self.assertIn("token", result, result)
         for token in (result["token"], result["regenerated"]):
             self.assertEqual(subprocess.check_output([cli, "decode", token]).decode(), "  café 🙂\nline two  ")

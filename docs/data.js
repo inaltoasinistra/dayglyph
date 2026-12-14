@@ -16,10 +16,8 @@ function shiftLastDigit(value, counter) {
   return value - last + (last + BigInt(counter) % base + base) % base;
 }
 
-function encodeData(text) {
-  const bytes = new TextEncoder().encode(text);
+function encodeData(bytes, seed) {
   if (bytes.length > 0xffffffff) throw Error("Input exceeds the four-byte data length.");
-  const seed = randomSeed();
   const header = (1n << 40n) + (BigInt(seed) << 32n) + BigInt(bytes.length);
   const parts = [dataPrefix, encodeInteger(header, 7)];
   for (let offset = 0; offset < bytes.length; offset += 6) {
@@ -104,7 +102,9 @@ function convertData(mode) {
   const input = dataInput.value;
   dataStatus.textContent = "";
   try {
-    dataOutput.value = mode === "decode" ? displayData(decodeData(input)) : encodeData(input);
+    dataOutput.value = mode === "decode"
+      ? displayData(decodeData(input))
+      : encodeData(new TextEncoder().encode(input), randomSeed());
     dataCopy.disabled = false;
   } catch (error) {
     dataOutput.value = "";

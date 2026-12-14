@@ -1,5 +1,6 @@
 import hashlib
 import io
+import json
 import os
 import re
 import subprocess
@@ -37,10 +38,15 @@ REFERENCE = date(2026, 11, 11)
 class TestData(unittest.TestCase):
     executable = str(Path(__file__).with_name("dayglyph"))
 
-    def test_wire_vector(self) -> None:
-        token = "⏏†∠⌁☆⌥n⊘≈↙⬢⊥≤g☀☀πf≡↑λ..w♠k↙⊥gg"
-        self.assertEqual(dayglyph.encode_data(bytes(18), 0), token)
-        self.assertEqual(dayglyph.decode_data(token + "ignored"), bytes(18))
+    def test_wire_vectors(self) -> None:
+        vectors = json.loads((Path(__file__).parent / "tests/data_vectors.json").read_text())
+        for vector in vectors:
+            with self.subTest(seed=vector["seed"]):
+                payload = bytes.fromhex(vector["payload_hex"])
+                token = vector["token"]
+                self.assertEqual(dayglyph.encode_data(payload, vector["seed"]), token)
+                self.assertEqual(dayglyph.decode_data(token), payload)
+                self.assertEqual(dayglyph.decode_data(token + "ignored"), payload)
 
     def test_all_seed_bytes(self) -> None:
         data = bytes(range(256)) + bytes(6 * 154)
