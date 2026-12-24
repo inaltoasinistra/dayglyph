@@ -17,6 +17,12 @@ class BrowserResult(HTMLParser):
 
 @unittest.skipUnless(shutil.which("chromium"), "requires headless Chromium")
 class TestWebConverter(unittest.TestCase):
+    def test_alphabet(self) -> None:
+        cli = Path(__file__).resolve().parent / "dayglyph"
+        result = self.run_browser_script("document.body.dataset.result = JSON.stringify({alphabet});")
+        indexed = subprocess.check_output([cli, "--alphabet"], text=True).splitlines()[0]
+        self.assertEqual(indexed, "Indexed: " + result["alphabet"])
+
     def run_browser_script(self, script: str) -> dict:
         docs = Path(__file__).resolve().parent / "docs"
         with tempfile.TemporaryDirectory() as directory:
@@ -79,7 +85,7 @@ class TestWebConverter(unittest.TestCase):
           result.tokenCopied = result.copied;
           encode.click();
           result.regenerated = output.value;
-          result.hello = enter("⏏†ψ♫♮↑v⊗◇¤_♥x§◇⊕\\n");
+          result.hello = enter("∠†∃♭d₯vΞ◇¤≤μ¡§◇s\\n");
           decode.click();
           result.decodedAgain = output.value;
           result.wrapped = enter(REPEATED_TOKEN);
@@ -92,19 +98,19 @@ class TestWebConverter(unittest.TestCase):
           result.errorOutput = enter(BINARY_TOKEN.slice(0, -1));
           result.error = document.getElementById("data-status").textContent;
           result.copyDisabled = copy.disabled;
-          const sample = "⏏" + "⏏†♞·†y∮⌥⬡δ◇%Ξ○⊕↑♮♝ω♛≥π≈".repeat(3);
+          const sample = "∠" + "∠†△↑†γþ⌥y⊗◇%o◑s₯dΛω∴₵Γ₮".repeat(3);
           result.badPrefixOutput = enter(sample);
           decode.click();
           result.badPrefixError = document.getElementById("data-status").textContent;
           result.badPrefixCopyDisabled = copy.disabled;
           result.words = ["asd", "hello", "abracadabra", "♠∞"].map(enter);
-          result.shortFrame = enter("⏏†asd");
+          result.shortFrame = enter("∠†asd");
           result.shortFrameError = document.getElementById("data-status").textContent;
           encode.click();
           copy.click();
           result.literal = result.copied;
           result.afterOverride = enter(BINARY_TOKEN);
-          enter("⏏†");
+          enter("∠†");
           encode.click();
           result.literalPrefix = output.value;
           document.body.dataset.result = JSON.stringify(result);
@@ -129,14 +135,14 @@ class TestWebConverter(unittest.TestCase):
         self.assertEqual(result["errorOutput"], "")
         self.assertTrue(result["error"])
         self.assertTrue(result["copyDisabled"])
-        self.assertTrue(result["badPrefixOutput"].startswith("⏏†"))
+        self.assertTrue(result["badPrefixOutput"].startswith("∠†"))
         self.assertIn("prefix", result["badPrefixError"])
         self.assertTrue(result["badPrefixCopyDisabled"])
         for text, token in zip(("asd", "hello", "abracadabra", "♠∞"), result["words"]):
-            self.assertTrue(token.startswith("⏏†"), text)
+            self.assertTrue(token.startswith("∠†"), text)
             self.assertEqual(subprocess.check_output([cli, "decode", token]).decode(), text)
         self.assertEqual(result["shortFrame"], "")
         self.assertIn("Truncated", result["shortFrameError"])
-        self.assertEqual(subprocess.check_output([cli, "decode", result["literal"]]).decode(), "⏏†asd")
-        self.assertEqual(subprocess.check_output([cli, "decode", result["literalPrefix"]]).decode(), "⏏†")
+        self.assertEqual(subprocess.check_output([cli, "decode", result["literal"]]).decode(), "∠†asd")
+        self.assertEqual(subprocess.check_output([cli, "decode", result["literalPrefix"]]).decode(), "∠†")
         self.assertEqual(result["afterOverride"], result["preview"])

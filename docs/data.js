@@ -1,4 +1,4 @@
-const dataPrefix = "⏏†";
+const dataPrefix = "∠†";
 const utf8 = new TextDecoder("utf-8", {fatal: true, ignoreBOM: true});
 
 function randomSeed() {

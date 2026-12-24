@@ -1,5 +1,6 @@
 // Indexed order from the Dayglyph CLI.
-const alphabet = "↖☀.g_≤λ†⊘⊥↑·Σ⬢‡↙rω≡⊢b¤¿je§fk↗Γπ☂☆…☄→≠¬⊙♠♪s■⊕□wμη♜♥♯↘♚:•∵Ωq★∂p◐⊖♭√♫d+♮θ▽≪▼⌘/∩∠⌗⏏∋φ≢∞»ξΨ◒↓h∈Φ⊣t△☃♞vm◀♣∉◇%c▲β,γy⬡∫zαl♛∴○◑≈‽⌐●∀u⊤∮≫ζ∃ψε¶⁜¡x←⌁≥◓oΞ⊗δΛ♝@Π▶a⌥n◆⌂«";
+const alphabet = "↖.g_≤λæ†⊘⊥₯↑·Σ‡↙rω≡⊢b¤¿je§œfk↗Γπ☂☆…£₲→≠¬⊙♠♪s■⊕±□wμη♥♯↘:•∵Ω÷q★∂p◐⊖♭√♫d+♮θ▽" +
+  "▼⌘‼/∩∠⌗⏏∋φ≢∞»ξΨ◒↓h∈Φ⊣t△vm◀♣∉◇%c▲¥β,γy∫zαl∴○◑≈₮‽€⌐●∀uþ⊤∮ζ∃ψε¶⁜¡x←₵≥◓oΞ⊗δΛ@Π▶a⌥n◆⌂«";
 const base = BigInt(alphabet.length);
 const digitSteps = [1, 3, 5, 9, 13, 15];
 const day = 86400000000n;

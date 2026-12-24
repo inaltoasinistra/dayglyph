@@ -18,17 +18,17 @@ Requires Python 3.10+; no dependencies.
 
 ```sh
 ./dayglyph                      # Today in UTC
-./dayglyph 2026-11-11            # ξ♛
-./dayglyph --decode 'ξ♛'         # Nearest matching date
-./dayglyph --decode 'ξ♛' --reference-date 2026-11-11  # Use a reference date instead of today
-./dayglyph --precision minute 2026-11-11T09:40:23Z    # ∮∩⊕♛
-./dayglyph --precision second 2026-11-11T09:40:23Z    # •§∠♞↓
-./dayglyph --precision millisecond 2026-11-11T09:40:23.123Z  # ∴∞⌂α.l
-./dayglyph --precision microsecond 2026-11-11T09:40:23.123456Z  # ∀◑▲∫θfα
-./dayglyph --decode '∀◑▲∫θfα' --reference-date 2026-11-11
-./dayglyph encode 'hello'        # Example: ⏏†ψ♫♮↑v⊗◇¤_♥x§◇⊕ (output varies with the random seed)
-./dayglyph decode '⏏†ψ♫♮↑v⊗◇¤_♥x§◇⊕'  # hello
-./dayglyph hash                  # ⏏† (format fingerprint)
+./dayglyph 2026-11-11            # ∞∴
+./dayglyph --decode '∞∴'         # Nearest matching date
+./dayglyph --decode '∞∴' --reference-date 2026-11-11  # Use a reference date instead of today
+./dayglyph --precision minute 2026-11-11T09:40:23Z    # þ‼s∴
+./dayglyph --precision second 2026-11-11T09:40:23Z    # :§/△Ψ
+./dayglyph --precision millisecond 2026-11-11T09:40:23.123Z  # ○φ⌂αgl
+./dayglyph --precision microsecond 2026-11-11T09:40:23.123456Z  # ●≈▲∫+œα
+./dayglyph --decode '●≈▲∫+œα' --reference-date 2026-11-11
+./dayglyph encode 'hello'        # Example: ∠†∃♭d₯vΞ◇¤≤μ¡§◇s (output varies with the random seed)
+./dayglyph decode '∠†∃♭d₯vΞ◇¤≤μ¡§◇s'  # hello
+./dayglyph hash                  # ∠† (format fingerprint)
 ./dayglyph --alphabet            # Indexed and source alphabet orders, and length
 ./dayglyph --test                # Date examples and decoding boundaries around today
 ```
@@ -79,7 +79,7 @@ seed: 42
 length_bytes: 5
 ```
 
-- A data token starts with literal `⏏†`. Its seven-glyph header encodes six bytes: `01` (protocol byte),
+- A data token starts with literal `∠†`. Its seven-glyph header encodes six bytes: `01` (protocol byte),
   one seed byte, and a four-byte unsigned big-endian payload length. The header uses the ordinary digit mixer.
 - Split the payload into six-byte blocks, zero-padding the last block on the right. Encode each block as a
   big-endian integer in seven base-154 digits. Before mixing, add `seed + block_number` to the rightmost digit
@@ -87,12 +87,12 @@ length_bytes: 5
 - The encoder chooses a uniform remainder from 0 through 153. For remainders 0 through 101, it chooses equally
   between that value and that value plus 154. All 256 seed bytes are valid; each starting counter is equally likely.
 - An empty payload has only the prefix and header. In general the token uses `9 + 7 × ceil(bytes / 6)` glyphs.
-  The bare `⏏†` is still a date token. A decoder rejects unsupported protocol bytes, truncated or out-of-range
+  The bare `∠†` is still a date token. A decoder rejects unsupported protocol bytes, truncated or out-of-range
   blocks, and nonzero padding.
 
 ## Web preview
 
-The **Data** box tries to decode input starting with `⏏†` and encodes everything else as text. Click **Encode** to
+The **Data** box tries to decode input starting with `∠†` and encodes everything else as text. Click **Encode** to
 encode the literal input with a fresh seed, or **Decode** to check it as a token. Editing the input resumes automatic
 detection. **Copy output** copies the displayed result. Binary previews use `·` for invalid UTF-8 bytes and
 non-printable characters. To recover exact binary data, use the CLI.
@@ -104,6 +104,7 @@ Run `./docs-scripts/serve.sh` and open <http://localhost:9000/>. Refresh the pag
 Date and timestamp tokens do not contain a version marker. Decode them with the same protocol used to encode them.
 
 - The alphabet contains 154 characters. Its readable groups and Unicode names are in the source.
+- Preserve tokens exactly. Unicode compatibility normalization (NFKC or NFKD) changes `‼` into two ASCII `!` characters.
 - Encoding order is determined by sorting the SHA-256 digests of `dayglyph-coprime:` followed by each character,
   encoded as UTF-8. This seed is part of the format.
 - `--alphabet` prints the indexed encoding order and the order in which the characters appear in the source.
@@ -117,7 +118,7 @@ Date and timestamp tokens do not contain a version marker. Decode them with the 
   subtraction again before reading the base-154 value.
 - Decoding chooses the nearest matching date within years 1–9999, preferring the future on an exact tie.
 
-`dayglyph hash` encodes the fixed date `1010-01-01` and prints its token. The expected token is pinned to `⏏†`;
+`dayglyph hash` encodes the fixed date `1010-01-01` and prints its token. The expected token is pinned to `∠†`;
 if the computed token differs, the command still prints it, reports the mismatch on stderr, and exits with status 1.
 This is a quick format check, not a collision-proof identifier: different encoding rules could produce the same token.
 

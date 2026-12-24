@@ -15,7 +15,12 @@ from typing import TextIO
 # "i" is omitted because it resembles "¡"; "=" is excluded because of its interpretation in some terminals.
 ALPHABET = (
     "abcdefghjklmnopqrstuvwxyz"
+    "æ"  # LATIN SMALL LETTER AE
+    "œ"  # LATIN SMALL LIGATURE OE
+    "þ"  # LATIN SMALL LETTER THORN
     "+"  # PLUS SIGN
+    "±"  # PLUS-MINUS SIGN
+    "÷"  # DIVISION SIGN
     "@"  # COMMERCIAL AT
     "_"  # LOW LINE
 
@@ -84,31 +89,20 @@ ALPHABET = (
     "○"  # WHITE CIRCLE
     "★"  # BLACK STAR
     "☆"  # WHITE STAR
-    "☀"  # BLACK SUN WITH RAYS
     "☂"  # UMBRELLA
-    "☃"  # SNOWMAN
-    "☄"  # COMET
     "♠"  # BLACK SPADE SUIT
     "♣"  # BLACK CLUB SUIT
     "♥"  # BLACK HEART SUIT
     "♪"  # EIGHTH NOTE
     "♫"  # BEAMED EIGHTH NOTES
-    "♚"  # BLACK CHESS KING
-    "♛"  # BLACK CHESS QUEEN
-    "♜"  # BLACK CHESS ROOK
-    "♝"  # BLACK CHESS BISHOP
-    "♞"  # BLACK CHESS KNIGHT
 
     "≡"  # IDENTICAL TO
     "≢"  # NOT IDENTICAL TO
     "≤"  # LESS-THAN OR EQUAL TO
     "≥"  # GREATER-THAN OR EQUAL TO
-    "≪"  # MUCH LESS-THAN
-    "≫"  # MUCH GREATER-THAN
     "∮"  # CONTOUR INTEGRAL
     "⌘"  # PLACE OF INTEREST SIGN
     "⌥"  # OPTION KEY
-    "⌁"  # ELECTRIC ARROW
     "⌗"  # VIEWDATA SQUARE
     "⌂"  # HOUSE
     "⏏"  # EJECT SYMBOL
@@ -119,8 +113,6 @@ ALPHABET = (
     "♭"  # MUSIC FLAT SIGN
     "♮"  # MUSIC NATURAL SIGN
     "♯"  # MUSIC SHARP SIGN
-    "⬡"  # WHITE HEXAGON
-    "⬢"  # BLACK HEXAGON
     "◇"  # WHITE DIAMOND
     "◆"  # BLACK DIAMOND
     "◐"  # CIRCLE WITH LEFT HALF BLACK
@@ -137,6 +129,7 @@ ALPHABET = (
     "•"  # BULLET
     "…"  # HORIZONTAL ELLIPSIS
     "‽"  # INTERROBANG
+    "‼"  # DOUBLE EXCLAMATION MARK
     "¡"  # INVERTED EXCLAMATION MARK
     "¿"  # INVERTED QUESTION MARK
     "«"  # LEFT-POINTING DOUBLE ANGLE QUOTATION MARK
@@ -149,12 +142,19 @@ ALPHABET = (
     "†"  # DAGGER
     "‡"  # DOUBLE DAGGER
     "¤"  # CURRENCY SIGN
+    "¥"  # YEN SIGN
+    "€"  # EURO SIGN
+    "£"  # POUND SIGN
+    "₯"  # DRACHMA SIGN
+    "₮"  # TUGRIK SIGN
+    "₲"  # GUARANI SIGN
+    "₵"  # CEDI SIGN
 )
 # Zero-based Gregorian days: 0001-01-01 is day zero, unlike Python's ordinal 1.
 EPOCH = date(1, 1, 1)
 # This fixed date/token pair is a lightweight fingerprint, not a collision-proof version identifier.
 FORMAT_HASH_DATE = date(1010, 1, 1)
-EXPECTED_FORMAT_HASH = "⏏†"
+EXPECTED_FORMAT_HASH = "∠†"
 
 
 def shuffle_alphabet(alphabet: str) -> str:
