@@ -16,11 +16,17 @@ the fingerprint was obtained with `./dayglyph 1010-01-01`.
 | `◑y`        | [`3e03022`][3e03022] | [`7ad3bc6`][7ad3bc6] |
 | `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
 | `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
-| `⏏†`        | [`5832f0a`][5832f0a] | [`68e3c48`][68e3c48] |
+| `⏏†`        | [`5832f0a`][5832f0a] | [`7a273df`][7a273df] |
+| `∠†`        | [`c30c5f5`][c30c5f5] | [`c30c5f5`][c30c5f5] |
 
 Within `om`, [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
 The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and introduced coprime steps for timestamp digits.
 Within `⏏†`, [`68e3c48`][68e3c48] added binary data tokens while preserving all date and timestamp tokens.
+
+The change from `⏏†` to `∠†` replaces `≪` and `≫` with `¥` and `€` to avoid confusion with `«` and `»`.
+It also replaces `☃☄♚♛♜♝♞⌁⬡⬢☀` with `£æœ₯₮₲‼÷₵þ±` for readability in the Xteink X3 clock font.
+The alphabet still has 154 characters. The shuffled indices changed, so even tokens without the removed characters
+can decode differently. Use the original decoder for old tokens.
 
 [3d77536]: https://github.com/inaltoasinistra/dayglyph/commit/3d77536283d91460abb28aecca08cec00e5cf35f
 [db1d6ad]: https://github.com/inaltoasinistra/dayglyph/commit/db1d6add7c525074d9988982b890ffdf39e12612
@@ -33,3 +39,5 @@ Within `⏏†`, [`68e3c48`][68e3c48] added binary data tokens while preserving 
 [91f4488]: https://github.com/inaltoasinistra/dayglyph/commit/91f448821acee7cd84f8b66dcd72d78403190840
 [5832f0a]: https://github.com/inaltoasinistra/dayglyph/commit/5832f0a270f2271047e7328de73cb1dc36447ff0
 [68e3c48]: https://github.com/inaltoasinistra/dayglyph/commit/68e3c4858b6116361d1e4e4c68b76f260a5de015
+[7a273df]: https://github.com/inaltoasinistra/dayglyph/commit/7a273df234620f337ce90441f585f1ce517a68b2
+[c30c5f5]: https://github.com/inaltoasinistra/dayglyph/commit/c30c5f508e2148bea8ffe38cf45f2907205d0bbb
