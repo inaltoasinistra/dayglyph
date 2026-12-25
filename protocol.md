@@ -10,14 +10,17 @@ A new row marks a breaking change. The format hash is the token for the single
 date `1010-01-01`; matching hashes alone do not establish compatibility. For revisions predating `./dayglyph hash`,
 the fingerprint was obtained with `./dayglyph 1010-01-01`.
 
-| Format hash | First commit         | Last commit          |
-|:------------|:---------------------|:---------------------|
-| `om`        | [`3d77536`][3d77536] | [`015d12d`][015d12d] |
-| `◑y`        | [`3e03022`][3e03022] | [`7ad3bc6`][7ad3bc6] |
-| `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
-| `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
-| `⏏†`        | [`5832f0a`][5832f0a] | [`7a273df`][7a273df] |
-| `∠†`        | [`c30c5f5`][c30c5f5] | [`c30c5f5`][c30c5f5] |
+The row number `n` identifies the installed command `dayglyph<n>`, copied from that row's last verified commit.
+For example, `dayglyph6` runs the `∠†` decoder. Use `./dayglyph` in the checkout to run the development version.
+
+| # | Format hash | First commit         | Last commit          |
+|--:|:------------|:---------------------|:---------------------|
+| 1 | `om`        | [`3d77536`][3d77536] | [`015d12d`][015d12d] |
+| 2 | `◑y`        | [`3e03022`][3e03022] | [`7ad3bc6`][7ad3bc6] |
+| 3 | `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
+| 4 | `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
+| 5 | `⏏†`        | [`5832f0a`][5832f0a] | [`7a273df`][7a273df] |
+| 6 | `∠†`        | [`c30c5f5`][c30c5f5] | [`c30c5f5`][c30c5f5] |
 
 Within `om`, [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
 The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and introduced coprime steps for timestamp digits.
