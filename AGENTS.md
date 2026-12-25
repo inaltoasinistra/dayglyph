@@ -6,3 +6,11 @@ with the same meaning under the same decoding conditions. This includes adding t
 commands such as `encode` and `decode`. Note significant extensions in the prose below the table.
 Start a new row only if an existing token becomes invalid or changes meaning, even if the date fingerprint stays
 the same. Do not assign numbered protocol labels or Git tags.
+
+## Alphabet size and mixing steps
+
+When the encoding alphabet size changes, start a new protocol row and recalculate the mixing steps in both
+`dayglyph` and `docs/dayglyph.js`. Use the first six positive integers coprime to the new alphabet size, in
+ascending order starting immediately left of the rightmost digit. Verify that `gcd(step, alphabet_size) == 1`
+for every step so each mixed position visits every glyph as the rightmost digit cycles through the alphabet.
+Update the documented steps and test vectors, and verify that both implementations produce identical tokens.
