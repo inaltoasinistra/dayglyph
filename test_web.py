@@ -23,6 +23,27 @@ class TestWebConverter(unittest.TestCase):
         indexed = subprocess.check_output([cli, "--alphabet"], text=True).splitlines()[0]
         self.assertEqual(indexed, "Indexed: " + result["alphabet"])
 
+    def test_calendar_tokens(self) -> None:
+        cli = Path(__file__).resolve().parent / "dayglyph"
+        instant = "2026-11-11T09:40:23.123456Z"
+        script = """
+          const value = parseInstant(INSTANT, false);
+          const results = formats.map(format => {
+            const token = encodeGlyph(value, format);
+            return [token, decodeGlyph(token, value)];
+          });
+          document.body.dataset.result = JSON.stringify({results});
+        """
+        result = self.run_browser_script(script.replace("INSTANT", json.dumps(instant)))
+        precisions = ["date", "minute", "second", "millisecond", "microsecond"]
+        for precision, (token, decoded) in zip(precisions, result["results"], strict=True):
+            with self.subTest(precision=precision):
+                value = instant[:10] if precision == "date" else instant
+                command = [cli, "--precision", precision, value]
+                self.assertEqual(subprocess.check_output(command, text=True).strip(), token)
+                command = [cli, "--decode", token, "--reference-date", instant[:10], "--timezone", "utc"]
+                self.assertEqual(subprocess.check_output(command, text=True).strip(), decoded)
+
     def run_browser_script(self, script: str) -> dict:
         docs = Path(__file__).resolve().parent / "docs"
         with tempfile.TemporaryDirectory() as directory:
@@ -58,7 +79,7 @@ class TestWebConverter(unittest.TestCase):
         root = Path(__file__).resolve().parent
         cli = str(root / "dayglyph")
         binary = subprocess.check_output([cli, "encode"], input=b"A\0\xff\xc3\xa9\xe2\x82B").decode().strip()
-        repeated = "x" * (6 * 155)
+        repeated = "x" * (6 * 166)
         repeated_token = subprocess.check_output([cli, "encode"], input=repeated.encode()).decode().strip()
         script = """
         (async () => {
@@ -85,7 +106,7 @@ class TestWebConverter(unittest.TestCase):
           result.tokenCopied = result.copied;
           encode.click();
           result.regenerated = output.value;
-          result.hello = enter("∠†∃♭d₯vΞ◇¤≤μ¡§◇s\\n");
+          result.hello = enter("n⌗⊤∵↙◓yt¥…δzΠ·∈η\\n");
           decode.click();
           result.decodedAgain = output.value;
           result.wrapped = enter(REPEATED_TOKEN);
@@ -98,19 +119,19 @@ class TestWebConverter(unittest.TestCase):
           result.errorOutput = enter(BINARY_TOKEN.slice(0, -1));
           result.error = document.getElementById("data-status").textContent;
           result.copyDisabled = copy.disabled;
-          const sample = "∠" + "∠†△↑†γþ⌥y⊗◇%o◑s₯dΛω∴₵Γ₮".repeat(3);
+          const sample = "n" + "n⌗⊤∵↙◓yt¥…δzΠ·∈η".repeat(3);
           result.badPrefixOutput = enter(sample);
           decode.click();
           result.badPrefixError = document.getElementById("data-status").textContent;
           result.badPrefixCopyDisabled = copy.disabled;
           result.words = ["asd", "hello", "abracadabra", "♠∞"].map(enter);
-          result.shortFrame = enter("∠†asd");
+          result.shortFrame = enter("n⌗asd");
           result.shortFrameError = document.getElementById("data-status").textContent;
           encode.click();
           copy.click();
           result.literal = result.copied;
           result.afterOverride = enter(BINARY_TOKEN);
-          enter("∠†");
+          enter("n⌗");
           encode.click();
           result.literalPrefix = output.value;
           document.body.dataset.result = JSON.stringify(result);
@@ -135,14 +156,14 @@ class TestWebConverter(unittest.TestCase):
         self.assertEqual(result["errorOutput"], "")
         self.assertTrue(result["error"])
         self.assertTrue(result["copyDisabled"])
-        self.assertTrue(result["badPrefixOutput"].startswith("∠†"))
+        self.assertTrue(result["badPrefixOutput"].startswith("n⌗"))
         self.assertIn("prefix", result["badPrefixError"])
         self.assertTrue(result["badPrefixCopyDisabled"])
         for text, token in zip(("asd", "hello", "abracadabra", "♠∞"), result["words"]):
-            self.assertTrue(token.startswith("∠†"), text)
+            self.assertTrue(token.startswith("n⌗"), text)
             self.assertEqual(subprocess.check_output([cli, "decode", token]).decode(), text)
         self.assertEqual(result["shortFrame"], "")
         self.assertIn("Truncated", result["shortFrameError"])
-        self.assertEqual(subprocess.check_output([cli, "decode", result["literal"]]).decode(), "∠†asd")
-        self.assertEqual(subprocess.check_output([cli, "decode", result["literalPrefix"]]).decode(), "∠†")
+        self.assertEqual(subprocess.check_output([cli, "decode", result["literal"]]).decode(), "n⌗asd")
+        self.assertEqual(subprocess.check_output([cli, "decode", result["literalPrefix"]]).decode(), "n⌗")
         self.assertEqual(result["afterOverride"], result["preview"])

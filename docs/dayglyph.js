@@ -1,8 +1,8 @@
 // Indexed order from the Dayglyph CLI.
-const alphabet = "↖.g_≤λæ†⊘⊥₯↑·Σ‡↙rω≡⊢b¤¿je§œfk↗Γπ☂☆…£₲→≠¬⊙♠♪s■⊕±□wμη♥♯↘:•∵Ω÷q★∂p◐⊖♭√♫d+♮θ▽" +
-  "▼⌘‼/∩∠⌗⏏∋φ≢∞»ξΨ◒↓h∈Φ⊣t△vm◀♣∉◇%c▲¥β,γy∫zαl∴○◑≈₮‽€⌐●∀uþ⊤∮ζ∃ψε¶⁜¡x←₵≥◓oΞ⊗δΛ@Π▶a⌥n◆⌂«";
+const alphabet = "↖.g_≤λæ³†⊘⊥₯↑·Σ‡↙rω≡⊢b¤¿je§œfk°↗Γĳπ☂☆…£₲→≠¬⊙ū♠♪s■⊕±□wμη♥♯↘:•∵Ω÷q★∂p◐^⊖♭√♫d+♮θ▽" +
+  "▼⌘‼/∩∠⌗⏏∋φ≢∞»ξ²Ψ◒‰↓h∈Φ⊣t△vm◀♣∉◇%c▲¥β,¾½γy∫zαl∴○◑≈₮¹‽€⌐●∀uþ⊤∮ζ¼∃ψε¶⁜¡x←₵≥◓oΞ⊗δΛ@Π▶a⌥n◆⌂«";
 const base = BigInt(alphabet.length);
-const digitSteps = [1, 3, 5, 9, 13, 15];
+const digitSteps = [1, 2, 4, 7, 8, 13];
 const day = 86400000000n;
 const epoch = Date.parse("0001-01-01T00:00Z");
 const limit = BigInt(Date.parse("+010000-01-01T00:00Z") - epoch) * 1000n;
