@@ -20,7 +20,8 @@ For example, `dayglyph6` runs the `∠†` decoder. Use `./dayglyph` in the chec
 | 3 | `♮⌘`        | [`ac2ff7b`][ac2ff7b] | [`5145bfe`][5145bfe] |
 | 4 | `t⌘`        | [`934d48a`][934d48a] | [`91f4488`][91f4488] |
 | 5 | `⏏†`        | [`5832f0a`][5832f0a] | [`7a273df`][7a273df] |
-| 6 | `∠†`        | [`c30c5f5`][c30c5f5] | [`c30c5f5`][c30c5f5] |
+| 6 | `∠†`        | [`c30c5f5`][c30c5f5] | [`0b1895d`][0b1895d] |
+| 7 | `n⌗`        | [`f22c9e9`][f22c9e9] | [`f22c9e9`][f22c9e9] |
 
 Within `om`, [`db1d6ad`][db1d6ad] introduced timestamp tokens while preserving date tokens.
 The change from `t⌘` to `⏏†` reordered the alphabet for all tokens and introduced coprime steps for timestamp digits.
@@ -30,6 +31,9 @@ The change from `⏏†` to `∠†` replaces `≪` and `≫` with `¥` and `€
 It also replaces `☃☄♚♛♜♝♞⌁⬡⬢☀` with `£æœ₯₮₲‼÷₵þ±` for readability in the Xteink X3 clock font.
 The alphabet still has 154 characters. The shuffled indices changed, so even tokens without the removed characters
 can decode differently. Use the original decoder for old tokens.
+
+The change from `∠†` to `n⌗` adds `¼½¾²³°¹ĳū‰^`, expanding the alphabet from 154 to 165 characters.
+The date cycle increases to 27,225 days, and the mixing steps change to `1, 2, 4, 7, 8, 13`.
 
 [3d77536]: https://github.com/inaltoasinistra/dayglyph/commit/3d77536283d91460abb28aecca08cec00e5cf35f
 [db1d6ad]: https://github.com/inaltoasinistra/dayglyph/commit/db1d6add7c525074d9988982b890ffdf39e12612
@@ -44,3 +48,5 @@ can decode differently. Use the original decoder for old tokens.
 [68e3c48]: https://github.com/inaltoasinistra/dayglyph/commit/68e3c4858b6116361d1e4e4c68b76f260a5de015
 [7a273df]: https://github.com/inaltoasinistra/dayglyph/commit/7a273df234620f337ce90441f585f1ce517a68b2
 [c30c5f5]: https://github.com/inaltoasinistra/dayglyph/commit/c30c5f508e2148bea8ffe38cf45f2907205d0bbb
+[0b1895d]: https://github.com/inaltoasinistra/dayglyph/commit/0b1895d25ac0a0983cc3492f5fbd03ccb0919270
+[f22c9e9]: https://github.com/inaltoasinistra/dayglyph/commit/f22c9e9391a042765ace6897b9494ab83ea9700f
